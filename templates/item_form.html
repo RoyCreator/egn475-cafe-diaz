@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% for error in errors %}<article role="alert">{{ error }}</article>{% endfor %}
+<form method="post" novalidate>
+<label>Name<input name="name" value="{{ item.name }}"></label>
+<label>Price ($)<input name="price" value="{{ item.price }}"></label>
+<label>Category<select name="category">
+{% if item.category not in categories %}<option selected value="{{ item.category }}">{{ item.category or 'Choose category' }}</option>{% endif %}
+{% for category in categories %}<option {% if category == item.category %}selected{% endif %}>{{ category }}</option>{% endfor %}
+</select></label>
+<button>Save item</button>
+</form>
+<a href="{{ url_for('admin') }}">Back to admin</a>
+{% endblock %}
