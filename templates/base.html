@@ -1,35 +1,6 @@
-
 <!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Café Calle Ocho{% endblock %}</title>
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
-</head>
-<body>
-    <header class="container">
-        <nav>
-            <ul>
-                <li><strong>Café Calle Ocho</strong></li>
-            </ul>
-            <ul>
-                <li><a href="{{ url_for('home') }}">Home</a></li>
-                <li><a href="{{ url_for('menu') }}">Menu</a></li>
-                <li><a href="{{ url_for('new_order') }}">New Order</a></li>
-                <li><a href="{{ url_for('kitchen') }}">Kitchen</a></li>
-                <li><a href="{{ url_for('orders') }}">History</a></li>
-            </ul>
-        </nav>
-    </header>
-
-    <main class="container">
-        {% block content %}{% endblock %}
-    </main>
-
-    <footer class="container">
-        <small>Café Calle Ocho — Flask Prototype</small>
-    </footer>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Café Calle Ocho{% endblock %}</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"></head>
+<body><header class="container"><nav><ul><li><strong>Café Calle Ocho</strong></li></ul><ul>
+<li><a href="{{ url_for('home') }}">Home</a></li><li><a href="{{ url_for('menu') }}">Menu</a></li><li><a href="{{ url_for('new_order') }}">New Order</a></li><li><a href="{{ url_for('kitchen') }}">Kitchen</a></li><li><a href="{{ url_for('orders') }}">History</a></li><li><a href="{{ url_for('admin') }}">Menu Admin</a></li></ul></nav></header>
+<main class="container">{% for message in get_flashed_messages() %}<article role="status">{{ message }}</article>{% endfor %}{% block content %}{% endblock %}</main>
+<footer class="container"><small>Café Calle Ocho — Flask Prototype</small></footer></body></html>
