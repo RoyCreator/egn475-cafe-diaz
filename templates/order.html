@@ -4,10 +4,25 @@
 {% for error in errors %}<article role="alert">{{ error }}</article>{% endfor %}
 <form method="post" novalidate>
 <label>Customer name<input name="customer" value="{{ form.get('customer','') }}"></label>
-<label>Menu item<select name="item_id">
+<label>Menu item<select name="item_id" id="menu-item">
 {% if form.get('item_id') and form.get('item_id') not in (items|map(attribute='id')|map('string')|list) %}<option selected value="{{ form.get('item_id') }}">Unavailable selection</option>{% endif %}
-{% for item in items %}<option value="{{ item.id }}" {% if form.get('item_id') == item.id|string %}selected{% endif %}>{{ item.name }} — ${{ '%.2f'|format(item.price_cents/100) }}</option>{% endfor %}
+{% for item in items %}<option value="{{ item.id }}" data-price="{{ item.price_cents }}" {% if form.get('item_id') == item.id|string %}selected{% endif %}>{{ item.name }} — ${{ '%.2f'|format(item.price_cents/100) }}</option>{% endfor %}
 </select></label>
-<label>Quantity<input name="quantity" value="{{ form.get('quantity','1') }}"></label>
+<label>Quantity<input name="quantity" id="quantity" inputmode="numeric" value="{{ form.get('quantity','1') }}"></label>
+<article><strong>Estimated order total: <output id="order-total" aria-live="polite">—</output></strong><p><small>Choose 1–20 items. The server calculates the final total.</small></p></article>
 <button>Place order</button></form>
+<script>
+const menu = document.getElementById('menu-item');
+const quantity = document.getElementById('quantity');
+const total = document.getElementById('order-total');
+function showTotal() {
+    const price = Number(menu.selectedOptions[0]?.dataset.price);
+    const count = Number(quantity.value);
+    const valid = /^\d+$/.test(quantity.value.trim()) && Number.isInteger(count) && count >= 1 && count <= 20 && Number.isFinite(price);
+    total.textContent = valid ? (price * count / 100).toLocaleString('en-US', {style:'currency', currency:'USD'}) : '—';
+}
+menu.addEventListener('change', showTotal);
+quantity.addEventListener('input', showTotal);
+showTotal();
+</script>
 {% endblock %}
