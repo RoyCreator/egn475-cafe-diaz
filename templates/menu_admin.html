@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Menu administration</h1>
+<a href="{{ url_for('create_item') }}" role="button">Add item</a>
+{% for item in items %}
+<article><h3>{{ item.name }}</h3>
+<p>{{ item.category }} · ${{ '%.2f'|format(item.price_cents / 100) }} · {{ 'Available' if item.available else 'Unavailable' }}</p>
+<a href="{{ url_for('edit_item', item_id=item.id) }}">Edit</a>
+<form method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('Delete this item?')">
+<button type="submit" class="secondary">Delete</button>
+</form></article>
+{% endfor %}
+{% endblock %}
