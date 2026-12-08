@@ -1,86 +1,136 @@
+import os
+from flask import Flask, render_template, abort, request, redirect, url_for, flash
+from db import get_db, close_db, init_db
+from validation import validate_item, CATEGORIES
 
-# I import Flask so I can create my web application.
-from flask import Flask, render_template, abort
-
-# I create my Flask application using this Python file.
 app = Flask(__name__)
+app.secret_key = os.environ.get('SECRET_KEY', 'local-classroom-prototype')
+app.teardown_appcontext(close_db)
+with app.app_context():
+    init_db()
 
-# This route tells Flask what to show on the homepage.
-@app.route("/")
+NEXT_STATUS = {'received': 'preparing', 'preparing': 'ready', 'ready': 'picked up'}
 
-# This function runs when someone visits the homepage.
+@app.route('/')
 def home():
-    return render_template("index.html")
+    return render_template('index.html')
 
-# This route connects the /about URL to my about function.
-@app.route("/about")
-
-# This function runs when someone visits the about page.
+@app.route('/about')
 def about():
+    return 'Café Calle Ocho serves Cuban coffee and pastries in Miami.'
 
-    # This returns a short description of my café.
-    return "Bewy Café is a coffee shop in Miami serving fresh coffee and pastries."
-
-# This checks if I am running this Python file directly.
-
-@app.route("/menu")
+@app.route('/menu')
 def menu():
-    return render_template("menu.html", items=SAMPLE_ITEMS)
+    return render_template('menu.html', items=get_db().execute('SELECT * FROM menu_items WHERE available = 1').fetchall())
 
-@app.route("/menu/<int:item_id>")
-def item_detail(item_id):
-    item = next(
-        (item for item in SAMPLE_ITEMS if item["id"] == item_id),
-        None
-    )
-
+def find_item(item_id):
+    item = get_db().execute('SELECT * FROM menu_items WHERE id = ?', (item_id,)).fetchone()
     if item is None:
         abort(404)
+    return item
 
-    return render_template("item.html", item=item)
+@app.route('/menu/<int:item_id>')
+def item_detail(item_id):
+    item = find_item(item_id)
+    if not item['available']:
+        abort(404)
+    return render_template('item.html', item=item)
+
 @app.errorhandler(404)
 def page_not_found(error):
-    return render_template("404.html"), 404
+    return render_template('404.html'), 404
 
+@app.route('/admin')
+def admin():
+    return render_template('menu_admin.html', items=get_db().execute('SELECT * FROM menu_items ORDER BY id').fetchall())
 
-@app.route("/order/new")
+def item_form(item_id=None):
+    existing = find_item(item_id) if item_id is not None else None
+    item = dict(existing) if existing else {'name': '', 'category': '', 'price': ''}
+    if existing:
+        item['price'] = format(existing['price_cents'] / 100, '.2f')
+    errors = []
+    if request.method == 'POST':
+        item = request.form
+        errors = validate_item(item)
+        if not errors:
+            values = (item['name'].strip(), item['category'], round(item.get('price', type=float) * 100))
+            db = get_db()
+            if existing:
+                db.execute('UPDATE menu_items SET name = ?, category = ?, price_cents = ? WHERE id = ?', (*values, item_id))
+            else:
+                db.execute('INSERT INTO menu_items(name, category, price_cents) VALUES (?, ?, ?)', values)
+            db.commit()
+            flash('Item updated.' if existing else 'Item created.')
+            return redirect(url_for('admin'))
+    return render_template('item_form.html', item=item, errors=errors, categories=CATEGORIES, heading='Edit menu item' if existing else 'Create menu item')
+
+@app.route('/items/new', methods=['GET', 'POST'])
+def create_item():
+    return item_form()
+
+@app.route('/items/<int:item_id>/edit', methods=['GET', 'POST'])
+def edit_item(item_id):
+    return item_form(item_id)
+
+@app.route('/items/<int:item_id>/delete', methods=['POST'])
+def delete_item(item_id):
+    find_item(item_id)
+    db = get_db()
+    if db.execute('SELECT id FROM orders WHERE item_id = ?', (item_id,)).fetchone():
+        db.execute('UPDATE menu_items SET available = 0 WHERE id = ?', (item_id,))
+        flash('Item marked unavailable to preserve order history.')
+    else:
+        db.execute('DELETE FROM menu_items WHERE id = ?', (item_id,))
+        flash('Item deleted.')
+    db.commit()
+    return redirect(url_for('admin'))
+
+@app.route('/order/new', methods=['GET', 'POST'])
 def new_order():
-    return render_template("order.html", items=SAMPLE_ITEMS)
+    db = get_db()
+    items = db.execute('SELECT * FROM menu_items WHERE available = 1').fetchall()
+    errors = []
+    form = request.form
+    if request.method == 'POST':
+        quantity = form.get('quantity', type=int)
+        customer = form.get('customer', '').strip()
+        item = db.execute('SELECT * FROM menu_items WHERE id = ? AND available = 1', (form.get('item_id', type=int),)).fetchone()
+        if not customer:
+            errors.append('Customer name is required.')
+        if quantity is None or not 1 <= quantity <= 20:
+            errors.append('Quantity must be between 1 and 20.')
+        if item is None:
+            errors.append('Choose an available item.')
+        if not errors:
+            cursor = db.execute('INSERT INTO orders(customer, item_id, item, quantity, total_cents) VALUES (?, ?, ?, ?, ?)', (customer, item['id'], item['name'], quantity, quantity * item['price_cents']))
+            db.commit()
+            flash(f'Order #{cursor.lastrowid} received.')
+            return redirect(url_for('orders'))
+    return render_template('order.html', items=items, errors=errors, form=form)
 
-
-@app.route("/kitchen")
+@app.route('/kitchen')
 def kitchen():
-    return render_template("kitchen.html", orders=SAMPLE_KITCHEN)
+    return render_template('kitchen.html', orders=get_db().execute('SELECT * FROM orders ORDER BY id DESC').fetchall(), next_status=NEXT_STATUS)
 
+@app.route('/orders/<int:order_id>/status', methods=['POST'])
+def change_status(order_id):
+    db = get_db()
+    order = db.execute('SELECT * FROM orders WHERE id = ?', (order_id,)).fetchone()
+    if order is None:
+        abort(404)
+    target = request.form.get('status')
+    if not target or NEXT_STATUS.get(order['status']) != target:
+        flash('Invalid status change. No changes saved.')
+    else:
+        result = db.execute('UPDATE orders SET status = ? WHERE id = ? AND status = ?', (target, order_id, order['status']))
+        db.commit()
+        flash('Status updated.' if result.rowcount else 'Order status changed in another tab.')
+    return redirect(url_for('kitchen'))
 
-@app.route("/orders")
+@app.route('/orders')
 def orders():
-    return render_template("orders.html", orders=SAMPLE_ORDERS)
+    return render_template('orders.html', orders=get_db().execute('SELECT * FROM orders ORDER BY id DESC').fetchall())
 
-
-SAMPLE_ITEMS = [
-    {"id": 1, "name": "Café con Leche", "category": "Coffee", "price_cents": 350},
-    {"id": 2, "name": "Cortadito", "category": "Coffee", "price_cents": 275},
-    {"id": 3, "name": "Colada", "category": "Coffee", "price_cents": 300},
-    {"id": 4, "name": "Cuban Sandwich", "category": "Food", "price_cents": 950},
-    {"id": 5, "name": "Guava Pastry", "category": "Pastries", "price_cents": 325},
-    {"id": 6, "name": "Ham Croquette", "category": "Food", "price_cents": 225},
-]    
-    
-SAMPLE_KITCHEN = [
-    {"id": 101, "customer": "Maria", "item": "Café con Leche", "status": "Preparing"},
-    {"id": 102, "customer": "Carlos", "item": "Cuban Sandwich", "status": "Pending"},
-    {"id": 103, "customer": "Ana", "item": "Cortadito", "status": "Ready"},
-]
-
-SAMPLE_ORDERS = [
-    {"id": 95, "customer": "Maria", "total_cents": 350, "status": "Completed"},
-    {"id": 96, "customer": "Carlos", "total_cents": 950, "status": "Completed"},
-    {"id": 97, "customer": "Ana", "total_cents": 600, "status": "Completed"},
-]
-
-if __name__ == "__main__":
-
-    # This starts my Flask application with debug mode enabled.
+if __name__ == '__main__':
     app.run(debug=True)
-
