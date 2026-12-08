@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Kitchen Board</h1>
+<p>Process each order in sequence: received, preparing, ready, picked up.</p>
+{% set labels = {'received':'Start preparing', 'preparing':'Mark ready for pickup', 'ready':'Confirm pickup'} %}
 {% for order in orders %}
 <article><h3>Order #{{ order.id }}</h3><p>{{ order.customer }} — {{ order.quantity }} × {{ order.item }}</p>
 <p>Status: <mark>{{ order.status }}</mark></p>
 {% if order.status in next_status %}
 <form method="post" action="{{ url_for('change_status', order_id=order.id) }}">
 <input type="hidden" name="status" value="{{ next_status[order.status] }}">
-<button>Move to {{ next_status[order.status] }}</button></form>
+<button>{{ labels[order.status] }}</button></form>
+{% elif order.status == 'picked up' %}
+<p><strong>Completed: no further action required.</strong></p>
 {% endif %}</article>
 {% else %}<p>No orders yet.</p>{% endfor %}
 {% endblock %}
