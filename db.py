@@ -48,3 +48,26 @@ def init_db_command(staff_password):
                ('staff', generate_password_hash(staff_password), 'staff'))
     db.commit()
     click.echo('Initialized database and staff account (username: staff).')
+
+
+@click.command('seed-demo')
+@with_appcontext
+def seed_demo_command():
+    """Add classroom demonstration accounts without deleting existing data."""
+    init_db()
+    db = get_db()
+    # These are deliberately public, test-only credentials.
+    for username, password, role in (
+        ('demo-customer', 'CafeDemoCustomer81!', 'customer'),
+        ('demo-staff', 'CafeDemoStaff81!', 'staff'),
+    ):
+        existing = db.execute('SELECT role FROM users WHERE username = ?', (username,)).fetchone()
+        if existing is not None and existing['role'] != role:
+            raise click.ClickException(f'Account {username} already exists with another role.')
+        db.execute(
+            'INSERT INTO users(username, password_hash, role) VALUES (?, ?, ?) '
+            'ON CONFLICT(username) DO NOTHING',
+            (username, generate_password_hash(password), role))
+    db.commit()
+    click.echo('Demo accounts available (existing passwords were not changed).')
+    click.echo('Use this database only for synthetic classroom demonstration data.')

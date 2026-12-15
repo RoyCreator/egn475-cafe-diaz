@@ -1,0 +1,4 @@
+/* Local static asset served by Flask or PythonAnywhere. */
+nav, nav ul { flex-wrap: wrap; }
+nav form, nav button { margin: 0; }
+.table-scroll { overflow-x: auto; }

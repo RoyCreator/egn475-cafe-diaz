@@ -5,13 +5,21 @@ from functools import wraps
 from pathlib import Path
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import Flask, render_template, abort, request, redirect, url_for, flash, g, session
-from db import get_db, close_db, init_db, init_db_command
+from db import get_db, close_db, init_db, init_db_command, seed_demo_command
 from validation import validate_item, CATEGORIES, parse_price_cents
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev')
-app.config['DATABASE'] = os.environ.get('CAFE_DATABASE', str(Path(__file__).with_name('cafe.db')))
+deployed = os.environ.get('CAFE_DEPLOYED') == '1'
+if deployed and (len(app.config['SECRET_KEY']) < 32 or app.config['SECRET_KEY'] == 'dev'):
+    raise RuntimeError('Set a strong SECRET_KEY in the server WSGI configuration.')
+app.config.update(SESSION_COOKIE_SECURE=deployed, SESSION_COOKIE_HTTPONLY=True,
+                  SESSION_COOKIE_SAMESITE='Lax')
+os.makedirs(app.instance_path, exist_ok=True)
+app.config['DATABASE'] = os.path.abspath(os.environ.get(
+    'CAFE_DATABASE', os.path.join(app.instance_path, 'egn475.sqlite')))
 app.cli.add_command(init_db_command)
+app.cli.add_command(seed_demo_command)
 app.teardown_appcontext(close_db)
 with app.app_context():
     init_db()
