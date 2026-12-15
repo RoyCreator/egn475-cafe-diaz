@@ -1,13 +1,88 @@
 import os
-from flask import Flask, render_template, abort, request, redirect, url_for, flash
-from db import get_db, close_db, init_db
+import sqlite3
+from functools import wraps
+from pathlib import Path
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask import Flask, render_template, abort, request, redirect, url_for, flash, g, session
+from db import get_db, close_db, init_db, init_db_command
 from validation import validate_item, CATEGORIES
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'local-classroom-prototype')
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev')
+app.config['DATABASE'] = os.environ.get('CAFE_DATABASE', str(Path(__file__).with_name('cafe.db')))
+app.cli.add_command(init_db_command)
 app.teardown_appcontext(close_db)
 with app.app_context():
     init_db()
+
+
+@app.before_request
+def load_logged_in_user():
+    user_id = session.get('user_id')
+    g.user = None if user_id is None else get_db().execute(
+        'SELECT * FROM users WHERE id = ?', (user_id,)).fetchone()
+
+def login_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if g.user is None:
+            return redirect(url_for('login'))
+        return view(*args, **kwargs)
+    return wrapped_view
+
+def staff_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if g.user is None or g.user['role'] != 'staff':
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped_view
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        if not username or len(username) > 80:
+            flash('Enter a username between 1 and 80 characters.')
+        elif len(password) < 8:
+            flash('Password must be at least 8 characters.')
+        else:
+            db = get_db()
+            try:
+                db.execute('INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)',
+                           (username, generate_password_hash(password), 'customer'))
+                db.commit()
+            except sqlite3.IntegrityError:
+                db.rollback()
+                flash('That username is taken')
+            else:
+                flash('Account created. Please log in.')
+                return redirect(url_for('login'))
+    return render_template('register.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        user = get_db().execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
+        if user is not None and check_password_hash(user['password_hash'], password):
+            session.clear()
+            session['user_id'] = user['id']
+            return redirect(url_for('home'))
+        flash('Invalid username or password.')
+    return render_template('login.html')
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    session.clear()
+    return redirect(url_for('home'))
+
+@app.errorhandler(403)
+def forbidden(error):
+    return render_template('403.html'), 403
+
 
 NEXT_STATUS = {'received': 'preparing', 'preparing': 'ready', 'ready': 'picked up'}
 
@@ -41,6 +116,8 @@ def page_not_found(error):
     return render_template('404.html'), 404
 
 @app.route('/admin')
+@login_required
+@staff_required
 def admin():
     return render_template('menu_admin.html', items=get_db().execute('SELECT * FROM menu_items ORDER BY id').fetchall())
 
@@ -66,14 +143,20 @@ def item_form(item_id=None):
     return render_template('item_form.html', item=item, errors=errors, categories=CATEGORIES, heading='Edit menu item' if existing else 'Create menu item')
 
 @app.route('/items/new', methods=['GET', 'POST'])
+@login_required
+@staff_required
 def create_item():
     return item_form()
 
 @app.route('/items/<int:item_id>/edit', methods=['GET', 'POST'])
+@login_required
+@staff_required
 def edit_item(item_id):
     return item_form(item_id)
 
 @app.route('/items/<int:item_id>/delete', methods=['POST'])
+@login_required
+@staff_required
 def delete_item(item_id):
     find_item(item_id)
     db = get_db()
@@ -87,6 +170,7 @@ def delete_item(item_id):
     return redirect(url_for('admin'))
 
 @app.route('/order/new', methods=['GET', 'POST'])
+@login_required
 def new_order():
     db = get_db()
     items = db.execute('SELECT * FROM menu_items WHERE available = 1').fetchall()
@@ -103,17 +187,21 @@ def new_order():
         if item is None:
             errors.append('Choose an available item.')
         if not errors:
-            cursor = db.execute('INSERT INTO orders(customer, item_id, item, quantity, total_cents) VALUES (?, ?, ?, ?, ?)', (customer, item['id'], item['name'], quantity, quantity * item['price_cents']))
+            cursor = db.execute('INSERT INTO orders(customer, item_id, item, quantity, total_cents, user_id) VALUES (?, ?, ?, ?, ?, ?)', (customer, item['id'], item['name'], quantity, quantity * item['price_cents'], g.user['id']))
             db.commit()
             flash(f'Order #{cursor.lastrowid} received.')
             return redirect(url_for('orders'))
     return render_template('order.html', items=items, errors=errors, form=form)
 
 @app.route('/kitchen')
+@login_required
+@staff_required
 def kitchen():
     return render_template('kitchen.html', orders=get_db().execute('SELECT * FROM orders ORDER BY id DESC').fetchall(), next_status=NEXT_STATUS)
 
 @app.route('/orders/<int:order_id>/status', methods=['POST'])
+@login_required
+@staff_required
 def change_status(order_id):
     db = get_db()
     order = db.execute('SELECT * FROM orders WHERE id = ?', (order_id,)).fetchone()
@@ -129,8 +217,9 @@ def change_status(order_id):
     return redirect(url_for('kitchen'))
 
 @app.route('/orders')
+@login_required
 def orders():
-    return render_template('orders.html', orders=get_db().execute('SELECT * FROM orders ORDER BY id DESC').fetchall())
+    return render_template('orders.html', orders=get_db().execute('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC', (g.user['id'],)).fetchall())
 
 if __name__ == '__main__':
     app.run(debug=True)
