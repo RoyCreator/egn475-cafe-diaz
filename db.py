@@ -3,6 +3,7 @@ from pathlib import Path
 
 import click
 from flask import g, current_app
+from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash
 
 def get_db():
@@ -33,6 +34,7 @@ def init_db():
 
 @click.command('init-db')
 @click.option('--staff-password', prompt=True, hide_input=True, confirmation_prompt=True)
+@with_appcontext
 def init_db_command(staff_password):
     if len(staff_password) < 8:
         raise click.ClickException('Staff password must be at least 8 characters.')
