@@ -197,7 +197,7 @@ def new_order():
 @login_required
 @staff_required
 def kitchen():
-    return render_template('kitchen.html', orders=get_db().execute('SELECT * FROM orders ORDER BY id DESC').fetchall(), next_status=NEXT_STATUS)
+    return render_template('kitchen.html', orders=get_db().execute('SELECT * FROM orders ORDER BY id ASC').fetchall(), next_status=NEXT_STATUS)
 
 @app.route('/orders/<int:order_id>/status', methods=['POST'])
 @login_required
