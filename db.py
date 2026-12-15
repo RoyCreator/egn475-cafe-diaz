@@ -1,10 +1,13 @@
 import sqlite3
-from flask import g
 from pathlib import Path
+
+import click
+from flask import g, current_app
+from werkzeug.security import generate_password_hash
 
 def get_db():
     if 'db' not in g:
-        g.db = sqlite3.connect(Path(__file__).with_name('cafe.db'))
+        g.db = sqlite3.connect(current_app.config['DATABASE'])
         g.db.row_factory = sqlite3.Row
         g.db.execute('PRAGMA foreign_keys = ON')
     return g.db
@@ -16,20 +19,27 @@ def close_db(error=None):
 
 def init_db():
     db = get_db()
-    db.executescript("""
-    CREATE TABLE IF NOT EXISTS menu_items (
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL,
-      price_cents INTEGER NOT NULL, available INTEGER NOT NULL DEFAULT 1);
-    CREATE TABLE IF NOT EXISTS orders (
-      id INTEGER PRIMARY KEY, customer TEXT NOT NULL, item_id INTEGER NOT NULL REFERENCES menu_items(id),
-      item TEXT NOT NULL, quantity INTEGER NOT NULL, total_cents INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'received');
-    CREATE TABLE IF NOT EXISTS initialized (id INTEGER PRIMARY KEY);
-    """)
+    db.executescript(Path(__file__).with_name('schema.sql').read_text())
+    # Preserve Week 5 data on normal startup. Old orders remain staff-visible.
+    if 'user_id' not in [row['name'] for row in db.execute('PRAGMA table_info(orders)')]:
+        db.execute('ALTER TABLE orders ADD COLUMN user_id INTEGER REFERENCES users(id)')
     if not db.execute('SELECT id FROM initialized').fetchone():
         db.executemany('INSERT INTO menu_items(name, category, price_cents) VALUES (?, ?, ?)', [
             ('Café con Leche','Coffee',350), ('Cortadito','Coffee',275),
             ('Colada','Coffee',300), ('Cuban Sandwich','Food',950),
             ('Guava Pastry','Pastries',325), ('Ham Croquette','Food',225)])
         db.execute('INSERT INTO initialized VALUES (1)')
-        db.commit()
+    db.commit()
+
+@click.command('init-db')
+@click.option('--staff-password', prompt=True, hide_input=True, confirmation_prompt=True)
+def init_db_command(staff_password):
+    if len(staff_password) < 8:
+        raise click.ClickException('Staff password must be at least 8 characters.')
+    db = get_db()
+    db.executescript('DROP TABLE IF EXISTS orders; DROP TABLE IF EXISTS menu_items; DROP TABLE IF EXISTS users; DROP TABLE IF EXISTS initialized;')
+    init_db()
+    db.execute('INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)',
+               ('staff', generate_password_hash(staff_password), 'staff'))
+    db.commit()
+    click.echo('Initialized database and staff account (username: staff).')
