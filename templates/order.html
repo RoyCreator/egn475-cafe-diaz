@@ -2,6 +2,10 @@
 {% block content %}
 <h1>Place a pickup order</h1>
 {% for error in errors %}<article role="alert">{{ error }}</article>{% endfor %}
+{% if not items %}
+<article role="status">No menu items are available for ordering right now. Please check back later.</article>
+<a href="{{ url_for('menu') }}">Return to menu</a>
+{% else %}
 <form method="post">
 <input type="hidden" name="submission_token" value="{{ submission_token }}">
 <label>Customer name<input name="customer" required maxlength="80" value="{{ form.get('customer','') }}"></label>
@@ -26,4 +30,5 @@ menu.addEventListener('change', showTotal);
 quantity.addEventListener('input', showTotal);
 showTotal();
 </script>
+{% endif %}
 {% endblock %}
