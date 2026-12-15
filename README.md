@@ -22,14 +22,23 @@ This hypothetical café prototype helps customers order coffee and food for pick
 
 ## Screenshots
 
-Live screenshots are pending. After deployment, place a sample order and run the screenshot helper below, then commit the four PNGs. The corresponding files will be:
+Captured from the deployed classroom prototype using the customer and staff demo accounts.
 
-| Screen | Image |
-|---|---|
-| Menu | `docs/screenshots/menu.png` |
-| Pickup order | `docs/screenshots/order.png` |
-| Kitchen board | `docs/screenshots/kitchen.png` |
-| Menu administration | `docs/screenshots/admin.png` |
+### Customer menu
+
+![Customer menu showing six seeded café items](docs/screenshots/menu.png)
+
+### Pickup order
+
+![Pickup order form with quantity and estimated total](docs/screenshots/order.png)
+
+### Kitchen board
+
+![Staff kitchen board showing a ready order and pickup action](docs/screenshots/kitchen.png)
+
+### Menu administration
+
+![Staff menu administration with item management controls](docs/screenshots/admin.png)
 
 ## Run locally
 
@@ -79,7 +88,7 @@ git push origin main
 
 ## AI use
 
-Earlier project work used AI assistance for design prompts, Flask code, usability improvements, and automated test drafts. ChatGPT assisted with the Week 8 configuration, documentation and deployment checks; the student must review and verify each change. The deployed homepage and local pytest results have been verified; full live role and mobile checks remain to be documented. The original project planning record is available in Git history.
+Earlier project work used AI assistance for design prompts, Flask code, usability improvements, and automated test drafts. ChatGPT assisted with the Week 8 configuration, documentation and deployment checks; the student must review and verify each change. The deployed homepage and local pytest results have been verified; submitted live screenshots show both demo roles and a ready order; physical-phone testing and outside-tester feedback remain to be documented. The original project planning record is available in Git history.
 
 ## Known limitations and next steps
 
