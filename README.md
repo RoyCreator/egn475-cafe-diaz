@@ -4,7 +4,7 @@ A Flask and SQLite prototype for Cuban café pickup ordering, order tracking, an
 
 **Student:** Roy Diaz · **Course:** EGN 475 · **Option A:** Café Calle Ocho, Little Havana, Miami
 
-**Live demo:** Pending PythonAnywhere deployment. The verified public URL will be added here after launch.
+**Live demo:** [https://roydiaz18.pythonanywhere.com](https://roydiaz18.pythonanywhere.com) — homepage confirmed loading after server setup.
 
 ## Target users and problem
 
@@ -47,7 +47,7 @@ python -m flask --app app run --port 5002
 
 Open http://127.0.0.1:5002. The database is initialized automatically in `instance/egn475.sqlite` with six sample menu items. The non-destructive `seed-demo` command adds both demo accounts. For a new empty database only, `flask --app app init-db` resets all data and prompts for a separate staff password; run `seed-demo` afterward. Do not run init-db on a database you want to keep. Older local databases remain in their original location; back them up before migrating.
 
-Run the tests: `python -m pytest -v`. Week 7.2 baseline: 30 passing tests. The Week 8 suite adds three deployment checks, pending a fresh run.
+Run the tests: `python -m pytest -v`. Week 8 local verification: 33 tests passed in 7.44 seconds (including three deployment checks).
 
 ## Demo accounts
 
@@ -71,7 +71,7 @@ After creating a demo order, capture README images from a local terminal:
 ```bash
 python -m pip install playwright
 python -m playwright install chromium
-python scripts/capture_week8.py https://YOURUSERNAME.pythonanywhere.com
+python scripts/capture_week8.py https://roydiaz18.pythonanywhere.com
 git add docs/screenshots
 git commit -m "Add live prototype screenshots"
 git push origin main
@@ -79,7 +79,7 @@ git push origin main
 
 ## AI use
 
-Earlier project work used AI assistance for design prompts, Flask code, usability improvements, and automated test drafts. ChatGPT assisted with the Week 8 configuration, documentation and deployment checks; the student must review and verify each change. No actual deployment results are claimed before verification. The original project planning record is available in Git history.
+Earlier project work used AI assistance for design prompts, Flask code, usability improvements, and automated test drafts. ChatGPT assisted with the Week 8 configuration, documentation and deployment checks; the student must review and verify each change. The deployed homepage and local pytest results have been verified; full live role and mobile checks remain to be documented. The original project planning record is available in Git history.
 
 ## Known limitations and next steps
 
