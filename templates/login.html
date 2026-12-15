@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Log in | Café Calle Ocho{% endblock %}
+{% block content %}
+<h1>Log in</h1>
+<p>Sign in to your café account.</p>
+<form method="post">
+<label for="username">Username</label>
+<input id="username" name="username" autocomplete="username" maxlength="80" value="{{ request.form.get('username', '') }}" required>
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="current-password"  required>
+
+<button type="submit">Log in</button>
+</form>
+<p><a href="{{ url_for('register') }}">New customer? Register</a></p>
+{% endblock %}
