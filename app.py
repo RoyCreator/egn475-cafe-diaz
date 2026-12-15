@@ -182,6 +182,8 @@ def new_order():
         item = db.execute('SELECT * FROM menu_items WHERE id = ? AND available = 1', (form.get('item_id', type=int),)).fetchone()
         if not customer:
             errors.append('Customer name is required.')
+        elif len(customer) > 80:
+            errors.append('Customer name must be at most 80 characters.')
         if quantity is None or not 1 <= quantity <= 20:
             errors.append('Quantity must be between 1 and 20.')
         if item is None:

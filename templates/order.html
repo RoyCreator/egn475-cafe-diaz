@@ -3,7 +3,7 @@
 <h1>Place a pickup order</h1>
 {% for error in errors %}<article role="alert">{{ error }}</article>{% endfor %}
 <form method="post">
-<label>Customer name<input name="customer" required value="{{ form.get('customer','') }}"></label>
+<label>Customer name<input name="customer" required maxlength="80" value="{{ form.get('customer','') }}"></label>
 <label>Menu item<select name="item_id" id="menu-item">
 {% if form.get('item_id') and form.get('item_id') not in (items|map(attribute='id')|map('string')|list) %}<option selected value="{{ form.get('item_id') }}">Unavailable selection</option>{% endif %}
 {% for item in items %}<option value="{{ item.id }}" data-price="{{ item.price_cents }}" {% if form.get('item_id') == item.id|string %}selected{% endif %}>{{ item.name }} — ${{ '%.2f'|format(item.price_cents/100) }}</option>{% endfor %}
