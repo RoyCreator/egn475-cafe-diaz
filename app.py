@@ -6,7 +6,7 @@ from pathlib import Path
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import Flask, render_template, abort, request, redirect, url_for, flash, g, session
 from db import get_db, close_db, init_db, init_db_command
-from validation import validate_item, CATEGORIES
+from validation import validate_item, CATEGORIES, parse_price_cents
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev')
@@ -132,7 +132,7 @@ def item_form(item_id=None):
         item = request.form
         errors = validate_item(item)
         if not errors:
-            values = (item['name'].strip(), item['category'], round(item.get('price', type=float) * 100))
+            values = (item['name'].strip(), item['category'], parse_price_cents(item['price']))
             db = get_db()
             if existing:
                 db.execute('UPDATE menu_items SET name = ?, category = ?, price_cents = ? WHERE id = ?', (*values, item_id))
