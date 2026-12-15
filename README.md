@@ -1,63 +1,92 @@
-# EGN 475 - Café Calle Ocho Ordering Prototype
+# Café Calle Ocho | EGN 475
 
-**Student:** Roy Diaz  
-**Course:** EGN 475  
-**Assignment:** Week 1, Assignment 1.2  
-**Selected option:** Option A - Café Calle Ocho, Little Havana, Miami
+A Flask and SQLite prototype for Cuban café pickup ordering, order tracking, and menu administration.
 
-> Assignment 1.1 used "Bewy Café" as a starter Flask example. The term project selected in Assignment 1.2 is **Café Calle Ocho**. The Flask routes will be updated to match the selected project as development continues.
+**Student:** Roy Diaz · **Course:** EGN 475 · **Option A:** Café Calle Ocho, Little Havana, Miami
 
-## Project choice
-I chose Option A, Café Calle Ocho, because I am interested in building a simple system that makes ordering food and coffee easier. A café ordering application also gives me an opportunity to solve problems for both customers and kitchen employees.
+**Live demo:** Pending PythonAnywhere deployment. The verified public URL will be added here after launch.
 
-## Problem statement
-For this prototype, I assume Café Calle Ocho currently receives many orders at the counter and manages kitchen requests through verbal communication and paper tickets. During busy hours, this can create long lines, confusion about orders, and uncertainty about pickup times for customers and kitchen staff. Our prototype will provide a mobile-friendly digital menu, pickup ordering, order status tracking, and a kitchen board so customers can order more conveniently and employees can prepare orders in an organized way.
+## Target users and problem
 
-## Target users
+This hypothetical café prototype helps customers order coffee and food for pickup without waiting in line. Kitchen staff can see incoming orders and update their status, and authorized staff can maintain the menu. It is a classroom demonstration, not a real ordering or payment service.
 
-### Persona 1: Marta Rodriguez - Customer
-- **Role:** Regular customer who buys coffee and breakfast before work.
-- **Goals:** Order quickly, avoid long lines, and know when her pickup order is ready.
-- **Current frustrations:** Waiting in line, unclear pickup times, and repeating her order at the counter.
-- **Technology comfort:** Moderate to high; regularly uses her smartphone and mobile websites.
-- **Quote:** "I want to order my café con leche before I arrive and pick it up without waiting in a long line."
+## Features
 
-### Persona 2: Luis Hernandez - Kitchen staff
-- **Role:** Kitchen employee responsible for preparing café orders.
-- **Goals:** See incoming orders clearly, prepare them in the correct sequence, and mark them ready.
-- **Current frustrations:** Hard-to-read paper tickets, verbal order changes, and uncertainty about which orders are completed.
-- **Technology comfort:** Moderate; comfortable using simple touchscreen interfaces after a short introduction.
-- **Quote:** "I need one clear board that tells me what to prepare next and which orders are ready."
+- Public menu and item detail pages with realistic prices.
+- Customer registration, hashed passwords, login/logout and role-based route protection.
+- Pickup ordering with quantities, price preview, server-side validation and duplicate-submission protection.
+- Private customer order history with order status.
+- Staff kitchen board: received → preparing → ready → picked up.
+- Staff menu administration with create, edit and safe deletion.
+- SQLite persistence, responsive Pico CSS layout, and pytest coverage.
 
-## Must-have prototype features
-1. **Digital menu:** Display food and drinks with names, descriptions, and prices.
-2. **Pickup order placement:** Let customers select menu items and quantities and submit orders.
-3. **Special instructions:** Allow customers to add simple preparation notes.
-4. **Order confirmation:** Show a unique order number and an order summary.
-5. **Order status tracking:** Show received, preparing, ready, and picked up statuses.
-6. **Kitchen board:** Let staff view orders and move them through the status workflow.
-7. **Order history and menu administration:** Show past orders and let authorized staff maintain menu items.
+## Screenshots
 
-## Not in this prototype
-1. Online card payments and payment processing.
-2. SMS or push notifications.
-3. Native iOS or Android mobile applications.
-4. Loyalty points and rewards.
-5. Delivery-driver dispatch and live delivery tracking.
+Live screenshots are pending. After deployment, place a sample order and run the screenshot helper below, then commit the four PNGs. The corresponding files will be:
 
-## Required questions
+| Screen | Image |
+|---|---|
+| Menu | `docs/screenshots/menu.png` |
+| Pickup order | `docs/screenshots/order.png` |
+| Kitchen board | `docs/screenshots/kitchen.png` |
+| Menu administration | `docs/screenshots/admin.png` |
 
-### Why is a "not in this prototype" list useful?
-It helps me stay focused on the main ordering problem instead of trying to build every possible feature at once. It also helps the client understand what the first version will and will not include, so we can agree on realistic expectations.
+## Run locally
 
-### Which persona matters most to the business owner, and why?
-Both personas matter, but Marta, the customer, is the most important for the business goal because customers create the orders and revenue. If the system makes ordering faster and easier for Marta, she may return more often. Luis is also essential because the kitchen must fulfill orders correctly for customers to have a good experience.
+Python 3.12 recommended.
 
-## Copilot interview and AI use
-**Prompt:** "I am an EGN 475 student choosing Option A: Café Calle Ocho, a small Cuban café in Little Havana, Miami. Ask me five questions a product designer would ask before building an ordering application for this café. Focus on customer problems, kitchen staff, ordering, essential features, and business goals. Ask the questions before proposing a solution."
+```bash
+git clone https://github.com/RoyCreator/egn475-cafe-diaz.git
+cd egn475-cafe-diaz
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+flask --app app seed-demo
+python -m flask --app app run --port 5002
+```
 
-**Copilot output:** Five interview questions about customer pain points, kitchen workflows, ordering methods, essential features, and business goals.
+Open http://127.0.0.1:5002. The database is initialized automatically in `instance/egn475.sqlite` with six sample menu items. The non-destructive `seed-demo` command adds both demo accounts. For a new empty database only, `flask --app app init-db` resets all data and prompts for a separate staff password; run `seed-demo` afterward. Do not run init-db on a database you want to keep. Older local databases remain in their original location; back them up before migrating.
 
-**Decision:** Kept the interview questions and answered them. The problem statement and prototype scope were developed from those answers.
+Run the tests: `python -m pytest -v`. Week 7.2 baseline: 30 passing tests. The Week 8 suite adds three deployment checks, pending a fresh run.
 
-**Interview assumptions:** This is a hypothetical project. The current paper-ticket and verbal-order workflow is an assumption, not a verified claim about a real café.
+## Demo accounts
+
+These credentials are deliberately public, for synthetic classroom data only. Do not reuse them elsewhere or put real names, contact information, or payment data into this public demo.
+
+| Role | Username | Test password |
+|---|---|---|
+| Customer | demo-customer | CafeDemoCustomer81! |
+| Staff | demo-staff | CafeDemoStaff81! |
+
+Anyone with the staff demo credentials can modify demonstration menu items and orders. Disable shared staff access before any real business use.
+
+## PythonAnywhere deployment
+
+Use Manual configuration with Python 3.12 and a virtualenv named `egn475-venv`. Clone this repository, install requirements, and run `flask --app app seed-demo`. For a new database, `init-db` can be run first. Set the Web tab source directory to the clone, virtualenv to its absolute path, and static mapping `/static/` to the repository's `static` directory.
+
+The server-only WSGI file must set `SECRET_KEY` to a strong private value and `CAFE_DEPLOYED=1` before importing `from app import app as application`. Enable HTTPS. Do not commit the WSGI secret, environment files, or database.
+
+After creating a demo order, capture README images from a local terminal:
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python scripts/capture_week8.py https://YOURUSERNAME.pythonanywhere.com
+git add docs/screenshots
+git commit -m "Add live prototype screenshots"
+git push origin main
+```
+
+## AI use
+
+Earlier project work used AI assistance for design prompts, Flask code, usability improvements, and automated test drafts. ChatGPT assisted with the Week 8 configuration, documentation and deployment checks; the student must review and verify each change. No actual deployment results are claimed before verification. The original project planning record is available in Git history.
+
+## Known limitations and next steps
+
+- Single-item orders; no real payments, delivery, loyalty program or push notifications.
+- Public shared demo staff account and synthetic data only.
+- SQLite is suitable for this small prototype, not high-traffic production use.
+- Add CSRF protection, rate limiting, private staff credentials, production monitoring and backups before real business use.
+- Confirm responsive operation on a physical phone and collect an outside tester's feedback.
+- Keep the free web app active using the renewal date displayed on PythonAnywhere.
+
