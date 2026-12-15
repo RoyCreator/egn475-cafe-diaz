@@ -1,22 +1,30 @@
 import os
 import tempfile
 import unittest
-
-# Use a disposable database; never reset the student's working database.
-tmp = tempfile.TemporaryDirectory()
-os.environ['CAFE_DATABASE'] = os.path.join(tmp.name, 'test.db')
-from app import app
+from unittest.mock import patch
 from db import get_db
 
 class AccessTests(unittest.TestCase):
     def setUp(self):
-        app.config.update(TESTING=True)
-        result = app.test_cli_runner().invoke(args=['init-db', '--staff-password', 'test-staff-123'])
+        # No global environment or database changes during pytest collection.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        database = os.path.join(tmp.name, 'test.db')
+        env = patch.dict(os.environ, {'CAFE_DATABASE': database})
+        env.start()
+        self.addCleanup(env.stop)
+        from app import app
+        self.app = app
+        config = patch.dict(app.config, {'TESTING': True, 'DATABASE': database,
+                                         'SECRET_KEY': 'unittest-only-key'})
+        config.start()
+        self.addCleanup(config.stop)
+        result = self.app.test_cli_runner().invoke(args=['init-db', '--staff-password', 'test-staff-123'])
         self.assertEqual(result.exit_code, 0, result.output)
-        self.guest = app.test_client()
-        self.alice = app.test_client()
-        self.bob = app.test_client()
-        self.staff = app.test_client()
+        self.guest = self.app.test_client()
+        self.alice = self.app.test_client()
+        self.bob = self.app.test_client()
+        self.staff = self.app.test_client()
         for client, name in [(self.alice, 'alice'), (self.bob, 'bob')]:
             self.assertEqual(client.post('/register', data={'username': name, 'password': 'test-customer-123'}).status_code, 302)
             self.assertEqual(client.post('/login', data={'username': name, 'password': 'test-customer-123'}).status_code, 302)
@@ -44,7 +52,7 @@ class AccessTests(unittest.TestCase):
         self.assertIn(b'Invalid username or password.', self.guest.post('/login', data={'username':'alice', 'password':'wrong'}).data)
         self.assertIn(b'That username is taken', self.guest.post('/register', data={'username':'alice', 'password':'test-customer-123'}).data)
         self.assertIn(b'at least 8 characters', self.guest.post('/register', data={'username':'short', 'password':'123'}).data)
-        with app.app_context():
+        with self.app.app_context():
             for row in get_db().execute('SELECT * FROM users'):
                 self.assertTrue(row['password_hash'].startswith('scrypt:'))
                 self.assertEqual(row['role'], 'staff' if row['username'] == 'staff' else 'customer')
