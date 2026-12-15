@@ -24,6 +24,9 @@ def init_db():
     # Preserve Week 5 data on normal startup. Old orders remain staff-visible.
     if 'user_id' not in [row['name'] for row in db.execute('PRAGMA table_info(orders)')]:
         db.execute('ALTER TABLE orders ADD COLUMN user_id INTEGER REFERENCES users(id)')
+    if 'submission_token' not in [row['name'] for row in db.execute('PRAGMA table_info(orders)')]:
+        db.execute('ALTER TABLE orders ADD COLUMN submission_token TEXT')
+    db.execute('CREATE UNIQUE INDEX IF NOT EXISTS unique_order_submission ON orders(user_id, submission_token)')
     if not db.execute('SELECT id FROM initialized').fetchone():
         db.executemany('INSERT INTO menu_items(name, category, price_cents) VALUES (?, ?, ?)', [
             ('Café con Leche','Coffee',350), ('Cortadito','Coffee',275),

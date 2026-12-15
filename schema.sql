@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS orders (
     quantity INTEGER NOT NULL,
     total_cents INTEGER NOT NULL,
     status TEXT NOT NULL DEFAULT 'received',
-    user_id INTEGER REFERENCES users(id)
+    user_id INTEGER REFERENCES users(id),
+    submission_token TEXT
 );
 CREATE TABLE IF NOT EXISTS initialized (id INTEGER PRIMARY KEY);

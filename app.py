@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import secrets
 from functools import wraps
 from pathlib import Path
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -176,6 +177,7 @@ def new_order():
     items = db.execute('SELECT * FROM menu_items WHERE available = 1').fetchall()
     errors = []
     form = request.form
+    submission_token = form.get('submission_token') or None
     if request.method == 'POST':
         quantity = form.get('quantity', type=int)
         customer = form.get('customer', '').strip()
@@ -189,11 +191,18 @@ def new_order():
         if item is None:
             errors.append('Choose an available item.')
         if not errors:
-            cursor = db.execute('INSERT INTO orders(customer, item_id, item, quantity, total_cents, user_id) VALUES (?, ?, ?, ?, ?, ?)', (customer, item['id'], item['name'], quantity, quantity * item['price_cents'], g.user['id']))
+            cursor = db.execute(
+                'INSERT INTO orders(customer, item_id, item, quantity, total_cents, user_id, submission_token) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, submission_token) DO NOTHING',
+                (customer, item['id'], item['name'], quantity, quantity * item['price_cents'],
+                 g.user['id'], submission_token))
             db.commit()
-            flash(f'Order #{cursor.lastrowid} received.')
+            if cursor.rowcount:
+                flash(f'Order #{cursor.lastrowid} received.')
+            else:
+                flash('This order was already submitted. No duplicate was created.')
             return redirect(url_for('orders'))
-    return render_template('order.html', items=items, errors=errors, form=form)
+    return render_template('order.html', items=items, errors=errors, form=form, submission_token=submission_token or secrets.token_urlsafe(24))
 
 @app.route('/kitchen')
 @login_required
